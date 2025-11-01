@@ -1,1 +1,527 @@
-<p>Hello world</p>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>レシピ分量計算ツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: sans-serif;
+            background: linear-gradient(135deg, #fff5e6 0%, #ffe4b3 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #ff6b35;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+        .servings-section {
+            background: #e3f2fd;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+        .servings-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        .servings-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .input-group label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 14px;
+            display: block;
+        }
+        .input-group input {
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            width: 100%;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+        .ratio-display {
+            text-align: center;
+            margin-top: 15px;
+        }
+        .ratio-badge {
+            display: inline-block;
+            background: #ff6b35;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .seasoning-item, .ingredient-item {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        .seasoning-item.has-value, .ingredient-item.has-value {
+            background: #fff3e0;
+            border-color: #ffb74d;
+        }
+        .item-row {
+            display: grid;
+            grid-template-columns: 100px 1fr 40px 1fr;
+            gap: 15px;
+            align-items: center;
+        }
+        .ingredient-item .item-row {
+            grid-template-columns: 2fr 2fr 40px 2fr 40px;
+        }
+        .item-name {
+            font-weight: 600;
+            color: #333;
+        }
+        .input-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .mini-input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+        }
+        .mini-input:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+        .arrow {
+            text-align: center;
+            color: #999;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .result {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 2px solid #4caf50;
+            color: #2e7d32;
+            font-weight: bold;
+            font-size: 15px;
+            min-height: 45px;
+            display: flex;
+            align-items: center;
+        }
+        .result.empty {
+            border-color: #ddd;
+            color: #999;
+            font-weight: normal;
+            font-style: italic;
+            font-size: 13px;
+        }
+        .add-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 15px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .add-btn:hover {
+            background: #45a049;
+        }
+        .remove-btn {
+            background: transparent;
+            color: #999;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        .remove-btn:hover {
+            color: #f44336;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+        .tips {
+            background: #e8f5e9;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .tips h3 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .tips ul {
+            list-style-position: inside;
+            color: #555;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        .input-with-unit {
+            position: relative;
+        }
+        .input-with-unit input {
+            padding-right: 30px;
+        }
+        .unit-label {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>レシピ分量計算ツール</h1>
+            <p class="subtitle">作りたい人数に合わせて調味料と食材の量を自動計算</p>
+        </div>
+
+        <div class="servings-section">
+            <div class="servings-title">人数設定</div>
+            <div class="servings-inputs">
+                <div class="input-group">
+                    <label>レシピの人数分</label>
+                    <input type="number" id="originalServings" placeholder="例: 2" min="0.1" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>作りたい人数分</label>
+                    <input type="number" id="targetServings" placeholder="例: 4" min="0.1" step="0.1">
+                </div>
+            </div>
+            <div class="ratio-display" id="ratioDisplay"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">調味料</div>
+            <div id="seasoningsList"></div>
+        </div>
+
+        <div class="section">
+            <div class="section-title">食材</div>
+            <div id="ingredientsList">
+                <div class="empty-state">食材を追加ボタンで食材を追加してください</div>
+            </div>
+            <button class="add-btn" id="addIngredientBtn">食材を追加</button>
+        </div>
+
+        <div class="tips">
+            <h3>使い方のヒント</h3>
+            <ul>
+                <li>レシピが2人分で4人分作りたい時は、倍率2倍で計算されます</li>
+                <li>大さじ1は小さじ3と同じです</li>
+                <li>調味料は空欄のままでもOK。必要なものだけ入力してください</li>
+                <li>食材は何個でも追加できます</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        var seasonings = ['砂糖', '塩', '醤油', 'みりん', '酒', '胡椒', 'ニンニク', '生姜'];
+        var ingredients = [];
+        var counter = 0;
+
+        function init() {
+            renderSeasonings();
+            var origInput = document.getElementById('originalServings');
+            var targInput = document.getElementById('targetServings');
+            var addBtn = document.getElementById('addIngredientBtn');
+            
+            origInput.addEventListener('input', calculate);
+            targInput.addEventListener('input', calculate);
+            addBtn.addEventListener('click', addIngredient);
+        }
+
+        function renderSeasonings() {
+            var html = '';
+            for (var i = 0; i < seasonings.length; i++) {
+                html += '<div class="seasoning-item" id="s' + i + '">';
+                html += '<div class="item-row">';
+                html += '<div class="item-name">' + seasonings[i] + '</div>';
+                html += '<div class="input-split">';
+                html += '<input type="number" class="mini-input" id="tbsp' + i + '" placeholder="大さじ" step="0.5" min="0">';
+                html += '<input type="number" class="mini-input" id="tsp' + i + '" placeholder="小さじ" step="0.5" min="0">';
+                html += '</div>';
+                html += '<div class="arrow">→</div>';
+                html += '<div class="result empty" id="r' + i + '">計算結果</div>';
+                html += '</div></div>';
+            }
+            document.getElementById('seasoningsList').innerHTML = html;
+            
+            for (var i = 0; i < seasonings.length; i++) {
+                var tbspInput = document.getElementById('tbsp' + i);
+                var tspInput = document.getElementById('tsp' + i);
+                tbspInput.addEventListener('input', calculate);
+                tspInput.addEventListener('input', calculate);
+            }
+        }
+
+        function addIngredient() {
+            var id = counter;
+            counter = counter + 1;
+            var newIng = {id: id, name: '', amount: ''};
+            ingredients.push(newIng);
+            renderIngredients();
+        }
+
+        function removeIngredient(targetId) {
+            var temp = [];
+            for (var i = 0; i < ingredients.length; i++) {
+                if (ingredients[i].id !== targetId) {
+                    temp.push(ingredients[i]);
+                }
+            }
+            ingredients = temp;
+            renderIngredients();
+        }
+
+        function updateName(targetId, val) {
+            for (var i = 0; i < ingredients.length; i++) {
+                if (ingredients[i].id === targetId) {
+                    ingredients[i].name = val;
+                    break;
+                }
+            }
+            calculate();
+        }
+
+        function updateAmount(targetId, val) {
+            for (var i = 0; i < ingredients.length; i++) {
+                if (ingredients[i].id === targetId) {
+                    ingredients[i].amount = val;
+                    break;
+                }
+            }
+            calculate();
+        }
+
+        function renderIngredients() {
+            var container = document.getElementById('ingredientsList');
+            if (ingredients.length === 0) {
+                container.innerHTML = '<div class="empty-state">食材を追加ボタンで食材を追加してください</div>';
+                return;
+            }
+            
+            var html = '';
+            for (var i = 0; i < ingredients.length; i++) {
+                var ing = ingredients[i];
+                var nameVal = String(ing.name).replace(/"/g, '&quot;');
+                var amtVal = ing.amount;
+                html += '<div class="ingredient-item" id="ing' + ing.id + '">';
+                html += '<div class="item-row">';
+                html += '<input type="text" class="mini-input ingname" data-iid="' + ing.id + '" placeholder="食材名" value="' + nameVal + '">';
+                html += '<div class="input-with-unit">';
+                html += '<input type="number" class="mini-input ingamt" data-iid="' + ing.id + '" placeholder="量" value="' + amtVal + '" step="0.1" min="0">';
+                html += '<span class="unit-label">g</span>';
+                html += '</div>';
+                html += '<div class="arrow">→</div>';
+                html += '<div class="result empty" id="ir' + ing.id + '">計算結果</div>';
+                html += '<button class="remove-btn ingdel" data-iid="' + ing.id + '">✕</button>';
+                html += '</div></div>';
+            }
+            container.innerHTML = html;
+            
+            var nameInputs = document.querySelectorAll('.ingname');
+            var amtInputs = document.querySelectorAll('.ingamt');
+            var delButtons = document.querySelectorAll('.ingdel');
+            
+            for (var i = 0; i < nameInputs.length; i++) {
+                nameInputs[i].addEventListener('input', handleNameInput);
+            }
+            
+            for (var i = 0; i < amtInputs.length; i++) {
+                amtInputs[i].addEventListener('input', handleAmtInput);
+            }
+            
+            for (var i = 0; i < delButtons.length; i++) {
+                delButtons[i].addEventListener('click', handleDelClick);
+            }
+            
+            calculate();
+        }
+
+        function handleNameInput(e) {
+            var iid = parseInt(e.target.getAttribute('data-iid'));
+            updateName(iid, e.target.value);
+        }
+
+        function handleAmtInput(e) {
+            var iid = parseInt(e.target.getAttribute('data-iid'));
+            updateAmount(iid, e.target.value);
+        }
+
+        function handleDelClick(e) {
+            var iid = parseInt(e.target.getAttribute('data-iid'));
+            removeIngredient(iid);
+        }
+
+        function getRatio() {
+            var orig = parseFloat(document.getElementById('originalServings').value);
+            var targ = parseFloat(document.getElementById('targetServings').value);
+            if (orig > 0 && targ > 0) {
+                return targ / orig;
+            }
+            return null;
+        }
+
+        function toTsp(tbsp, tsp) {
+            var t = parseFloat(tbsp) || 0;
+            var s = parseFloat(tsp) || 0;
+            return t * 3 + s;
+        }
+
+        function formatAmt(total) {
+            if (total === 0) return '';
+            var tbsp = Math.floor(total / 3);
+            var tsp = (total % 3).toFixed(1);
+            var txt = '';
+            if (tbsp > 0) {
+                txt += '大さじ' + tbsp;
+            }
+            if (parseFloat(tsp) > 0) {
+                if (txt) {
+                    txt += ' ';
+                }
+                txt += '小さじ' + tsp;
+            }
+            return txt;
+        }
+
+        function calculate() {
+            var ratio = getRatio();
+            var display = document.getElementById('ratioDisplay');
+            
+            if (ratio !== null) {
+                display.innerHTML = '<span class="ratio-badge">倍率: ' + ratio.toFixed(2) + '倍</span>';
+            } else {
+                display.innerHTML = '';
+            }
+
+            for (var i = 0; i < seasonings.length; i++) {
+                var tbspElem = document.getElementById('tbsp' + i);
+                var tspElem = document.getElementById('tsp' + i);
+                var result = document.getElementById('r' + i);
+                var item = document.getElementById('s' + i);
+                
+                if (!tbspElem || !tspElem) {
+                    continue;
+                }
+                
+                var tbsp = tbspElem.value;
+                var tsp = tspElem.value;
+                var hasVal = tbsp || tsp;
+                
+                if (hasVal) {
+                    item.classList.add('has-value');
+                } else {
+                    item.classList.remove('has-value');
+                }
+                
+                if (ratio !== null && hasVal) {
+                    var orig = toTsp(tbsp, tsp);
+                    var newAmt = orig * ratio;
+                    var fmt = formatAmt(newAmt);
+                    if (fmt) {
+                        result.textContent = fmt;
+                        result.classList.remove('empty');
+                    } else {
+                        result.textContent = '計算結果';
+                        result.classList.add('empty');
+                    }
+                } else {
+                    result.textContent = '計算結果';
+                    result.classList.add('empty');
+                }
+            }
+
+            for (var i = 0; i < ingredients.length; i++) {
+                var ing = ingredients[i];
+                var result = document.getElementById('ir' + ing.id);
+                var item = document.getElementById('ing' + ing.id);
+                if (!result || !item) {
+                    continue;
+                }
+                
+                var amt = parseFloat(ing.amount);
+                if (ing.amount) {
+                    item.classList.add('has-value');
+                } else {
+                    item.classList.remove('has-value');
+                }
+                
+                if (ratio !== null && amt > 0) {
+                    var newAmt = (amt * ratio).toFixed(1);
+                    result.textContent = newAmt + 'g';
+                    result.classList.remove('empty');
+                } else {
+                    result.textContent = '計算結果';
+                    result.classList.add('empty');
+                }
+            }
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
